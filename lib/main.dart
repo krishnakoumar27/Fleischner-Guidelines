@@ -1,121 +1,209 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 
-void main() {
-  runApp(const MyApp());
-}
+void main() => runApp(const FleischnerApp());
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class FleischnerApp extends StatelessWidget {
+  const FleischnerApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        primarySwatch: Colors.blueGrey,
+        useMaterial3: true,
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const SplashScreen(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+// --- 1. SPLASH SCREEN ---
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+class _SplashScreenState extends State<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Timer(const Duration(seconds: 2), () {
+      Navigator.pushReplacement(
+        context, MaterialPageRoute(builder: (context) => const QuestionnairePage()));
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
     return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
       body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
         child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
+            const Icon(Icons.biotech, size: 80, color: Colors.blue), // Placeholder for Institute Logo
+            const SizedBox(height: 20),
+            const Text("Fleischner Guidelines", 
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+            const Text("Institute of Radiology", style: TextStyle(fontSize: 16)),
+            const SizedBox(height: 20),
+            const Text("Welcome, Doctor", style: TextStyle(fontStyle: FontStyle.italic)),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+    );
+  }
+}
+
+// --- 2. QUESTIONNAIRE PAGE ---
+class QuestionnairePage extends StatefulWidget {
+  const QuestionnairePage({super.key});
+
+  @override
+  State<QuestionnairePage> createState() => _QuestionnairePageState();
+}
+
+class _QuestionnairePageState extends State<QuestionnairePage> {
+  int step = 1;
+  
+  // State Variables
+  String? noduleCount; // "Solitary" or "Multiple"
+  String? noduleType;  // "Solid" or "Subsolid"
+  String? riskLevel;   // "Low" or "High"
+  
+  final TextEditingController _longAxis = TextEditingController(text: "0");
+  final TextEditingController _shortAxis = TextEditingController(text: "0");
+  double meanDiameter = 0.0;
+
+  void calculateMean() {
+    double long = double.tryParse(_longAxis.text) ?? 0;
+    double short = double.tryParse(_shortAxis.text) ?? 0;
+    setState(() {
+      meanDiameter = (long + short) / 2;
+    });
+  }
+
+  String getRecommendation() {
+    if (noduleType == "Solid" && riskLevel == "Low") {
+      if (meanDiameter < 6) return "No routine follow-up required.";
+      if (meanDiameter <= 8) return "CT at 6–12 months, then consider CT at 18–24 months.";
+      return "CT at 3 months, PET/CT, or tissue sampling.";
+    }
+    return "Please consult full Fleischner table for specific complex subsolid cases.";
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("Nodule Assessment")),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text("Enter nodule characteristics to receive evidence-based follow-up recommendations",
+                style: TextStyle(color: Colors.grey)),
+            const Divider(height: 30),
+
+            // STEP 1: Number of Nodules
+            if (step >= 1) ...[
+              const Text("Step 1: Number of Nodules", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const Text("How many nodules have you identified?"),
+              RadioListTile(
+                title: const Text("Solitary Nodule"),
+                subtitle: const Text("Single pulmonary nodule detected"),
+                value: "Solitary", groupValue: noduleCount,
+                onChanged: (val) => setState(() { noduleCount = val; step = 2; }),
+              ),
+              RadioListTile(
+                title: const Text("Multiple Nodules"),
+                subtitle: const Text("Two or more pulmonary nodules detected"),
+                value: "Multiple", groupValue: noduleCount,
+                onChanged: (val) => setState(() { noduleCount = val; step = 2; }),
+              ),
+            ],
+
+            // STEP 2: Nodule Type
+            if (step >= 2 && noduleCount == "Solitary") ...[
+              const SizedBox(height: 20),
+              const Text("Step 2: Nodule Type", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const Text("What is the composition of the nodule?"),
+              RadioListTile(
+                title: const Text("Solid"),
+                subtitle: const Text("Completely obscures lung parenchyma"),
+                value: "Solid", groupValue: noduleType,
+                onChanged: (val) => setState(() { noduleType = val; step = 3; }),
+              ),
+              RadioListTile(
+                title: const Text("Subsolid"),
+                subtitle: const Text("Part-solid or pure ground-glass opacity"),
+                value: "Subsolid", groupValue: noduleType,
+                onChanged: (val) => setState(() { noduleType = val; step = 3; }),
+              ),
+            ],
+
+            // STEP 3: Risk Assessment
+            if (step >= 3 && noduleType == "Solid") ...[
+              const SizedBox(height: 20),
+              const Text("Step 3: Clinical Risk Assessment", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const Text("What is the patient's risk level for malignancy?"),
+              RadioListTile(
+                title: const Text("Low Risk"),
+                subtitle: const Text("Minimal smoking history, no other risk factors."),
+                value: "Low", groupValue: riskLevel,
+                onChanged: (val) => setState(() { riskLevel = val; step = 4; }),
+              ),
+              RadioListTile(
+                title: const Text("High Risk"),
+                subtitle: const Text("Smoker, family history (>5% cancer risk)"),
+                value: "High", groupValue: riskLevel,
+                onChanged: (val) => setState(() { riskLevel = val; step = 4; }),
+              ),
+            ],
+
+            // STEP 4: Measurements
+            if (step >= 4) ...[
+              const SizedBox(height: 20),
+              const Text("Step 4: Nodule Measurements", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              TextField(
+                controller: _longAxis,
+                decoration: const InputDecoration(labelText: "Long-axis diameter (mm)"),
+                keyboardType: TextInputType.number,
+                onChanged: (_) => calculateMean(),
+              ),
+              TextField(
+                controller: _shortAxis,
+                decoration: const InputDecoration(labelText: "Short-axis diameter (mm)"),
+                keyboardType: TextInputType.number,
+                onChanged: (_) => calculateMean(),
+              ),
+              const SizedBox(height: 10),
+              Text("Mean Diameter: ${meanDiameter.toStringAsFixed(2)} mm", 
+                   style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue)),
+              
+              const SizedBox(height: 30),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    showDialog(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text("Recommendation"),
+                        content: Text(getRecommendation()),
+                        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Close"))],
+                      ),
+                    );
+                  },
+                  child: const Text("Calculate Recommendation"),
+                ),
+              )
+            ],
+          ],
+        ),
       ),
     );
   }
